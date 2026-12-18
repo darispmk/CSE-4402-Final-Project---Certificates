@@ -12,6 +12,7 @@ def parse(raw):
     org = cert.issuer.get_attributes_for_oid(NameOID.ORGANIZATION_NAME)
     key = cert.public_key()
     start, end = cert.not_valid_before_utc, cert.not_valid_after_utc
+    # Some issuers have no organization name, so keep their full issuer name instead.
     info = dict(subject=cert.subject.rfc4514_string(), issuer=cert.issuer.rfc4514_string(),
                 ca=org[0].value if org else cert.issuer.rfc4514_string(),
                 serial=hex(cert.serial_number), fingerprint=cert.fingerprint(hashes.SHA256()).hex(),
@@ -34,6 +35,7 @@ def parse(raw):
             info['usage'] = [flag for flag in flags.split() if getattr(value,flag)]
         elif isinstance(value, x509.ExtendedKeyUsage):
             info['eku'] = [oid.dotted_string for oid in value]
+    # Only label policy identifiers this project recognizes; leave the rest as unknown.
     labels = {POLICY[p] for p in info['policies'] if p in POLICY}
     info['validation'] = ('Multiple' if len(labels)>1 else next(iter(labels),'Unknown'))
     return info

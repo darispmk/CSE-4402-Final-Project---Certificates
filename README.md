@@ -1,36 +1,48 @@
-# CSE 4402 | Certificate analysis starter
+# CSE 4402 | Certificate and DNS measurements
 
-Run in the extracted folder, using Windows PowerShell and Python 3.11 or 3.12.
+This project records TLS certificate and DNS measurements for domains in a Tranco ranking, then summarizes the saved results. The scan makes live network requests; only run it for a scope and at a rate approved by your instructor or network administrator.
 
-    py -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\.venv\Scripts\python.exe -m unittest -v
-    .\.venv\Scripts\python.exe main.py demo
-    .\.venv\Scripts\python.exe details.py demo
+## Project files
 
-Expected counts are 5 listed, 5 observed and 4 parsed. The demo contains synthetic self-signed certificates with illustrative policy identifiers and invented DNS statuses. Never use it as research evidence.
+- `batch_scan.py` collects measurements and saves them in SQLite.
+- `certificate_parser.py` extracts fields from a certificate.
+- `analyze_scan.py` reads a saved scan database and creates a CSV summary and charts. It does not contact websites.
+- `data/tranco.csv` is the input ranking. Keep its list ID and download date with your method notes.
+- `results/final/` contains the summary and charts from the final analysis.
 
-## Pilot
+The database and ranking are excluded from Git because they are large or raw data. Preserve your scan database separately if you need to rerun the analysis.
 
-    .\.venv\Scripts\python.exe check_one.py
-    .\.venv\Scripts\python.exe main.py pilot
-    .\.venv\Scripts\python.exe details.py pilot
+## Set up
 
-Enter a single hostname such as example.org. The check uses the system's trust configuration and a verified HTTPS handshake. Untrusted or expired certificates can therefore be missing. DNS checks run independently. The resolver follows aliases during lookups and the CAA search stops at the first populated level or error. TLSA presence is measured without DNSSEC authentication or matching against the certificate. CAA presence can include reporting-only records. Do not infer issuer compliance.
+Run these commands in Windows PowerShell from the project folder, using Python 3.11 or 3.12:
 
-## Study with local measurement data
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-Save an unzipped, headerless rank,domain list as data/tranco.csv. Record list ID, date and observation source. Supply data/study.jsonl from compatible measurements. Study mode only joins and analyzes files. A ranking alone contains no measurements. The single-host pilot does not collect a million-domain dataset.
+## Analyze an existing scan
 
-Use one JSON object per line. See data/pilot.jsonl after your pilot. Required field is domain. Include observed (UTC time), der (base64 DER leaf) or tls_error, caa and tlsa (objects with status present, absent, error or missing and a records array), and dnssec. CAA records use flags, tag and value. TLSA records use usage, selector, matching, length and value. Retain the effective CAA name and inherited flag. Convert other data formats to this schema before import. Match exact hostnames. Do not silently substitute www. Last row wins for duplicate domains. Keep one snapshot per run. Archive outputs before rerunning a mode.
+To create or refresh the report from the saved database:
 
-    .\.venv\Scripts\python.exe main.py study
-    .\.venv\Scripts\python.exe details.py study
+```powershell
+.\.venv\Scripts\python.exe .\analyze_scan.py --db .\data\test-scan.db --out .\results\final
+```
 
-Review results/study. The SQLite observations table stores details as JSON. Compare listed, observed and parsed totals. summary.csv uses parsed certificates for certificate metrics and observed domains including errors for DNS status distributions. For adoption among conclusive answers divide present by present plus absent. Use details.csv to compare rank groups and count policy, extension and key usage OIDs. Divide critical counts by the corresponding extension count for criticality. Multi-valued features can sum above 100%. CA labels use issuer organization or full issuer name, not verified root ownership. Unknown policies remain unknown. IV is separate and can be grouped under Other for reporting.
+The script prints coverage counts and writes `summary.csv` and charts to `results/final`. The percentages in `summary.csv` use the denominator shown in each row. Some error categories overlap, so do not add them together.
 
-## Submission
+## Interpreting the measurements
 
-Replace this starter description with your scope, list ID, data source, actual counts, method, limitations, reproduction steps and AI disclosure. Put selected aggregate figures in a tracked figures folder. Keep raw data and databases out of Git. Include the GitHub link in the submission.
+- A saved row means the domain was recorded by the scan; it does not mean every request succeeded.
+- A parsed certificate means the certificate data was available and could be interpreted. It does not by itself prove the website is safe.
+- A certificate verification error is recorded separately from certificate parsing.
+- CAA and TLSA outcomes describe DNS answers. TLSA records are not authenticated with DNSSEC or checked against the certificate by this project.
+- CAA presence does not alone prove that a certificate issuer followed the domain's policy.
+- Include the Tranco list ID and date, measurement dates, scan settings, counts, denominators, limitations, and code link in the report. Do not guess missing method details.
 
-References: [Tranco](https://tranco-list.eu/), [CA/B Forum](https://cabforum.org/object-registry/), [RFC 8659](https://www.rfc-editor.org/rfc/rfc8659), [RFC 6698](https://www.rfc-editor.org/rfc/rfc6698).
+## References
+
+- [Tranco](https://tranco-list.eu/)
+- [CA/Browser Forum](https://cabforum.org/object-registry/)
+- [RFC 8659: DNS Certification Authority Authorization](https://www.rfc-editor.org/rfc/rfc8659)
+- [RFC 6698: The DNS-Based Authentication of Named Entities (DANE)](https://www.rfc-editor.org/rfc/rfc6698)
