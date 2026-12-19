@@ -10,6 +10,8 @@ This project records TLS certificate and DNS measurements for domains in a Tranc
 - `data/tranco.csv` is the input ranking. Keep its list ID and download date with your method notes.
 - `results/final/` contains the summary and charts from the final analysis.
 
+The project code is hosted at [GitHub](https://github.com/darispmk/CSE-4402-Final-Project---Certificates).
+
 The database and ranking are excluded from Git because they are large or raw data. Preserve your scan database separately if you need to rerun the analysis.
 
 ## Set up
